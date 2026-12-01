@@ -11,6 +11,15 @@
 - Middleware alias: `admin`, `courier` (didaftarkan di `bootstrap/app.php`).
 
 ## Log Keputusan & Catatan Khusus
+- **2026-12-01 — PENGHAPUSAN BAGIAN DAFTAR OBAT & HARGA PADA SISI ADMIN FARMASI**:
+  - **Arahan**: Sesuai permintaan klien & konfirmasi Baginda (*"ini bagian daftar obat sama harga dihapus aja mas — sesuaikan untuk admin"*), seluruh input serta tampilan daftar obat dan harga pada alur Admin Farmasi di-takeout agar alur pengantaran lebih ringkas.
+  - **Perubahan Tampilan & Controller**:
+    - `admin-delivery-detail.blade.php` & `AdminController::showDelivery()`: Kartu *Daftar Obat (Resep)*, *Total Harga Obat*, *Form Input Obat / Resep*, dan skrip autofill harga dihapus total. Fokus halaman tetap pada Info Pasien, Alamat Pengiriman (GPS), dan tombol aksi status pengantaran.
+    - `chat.blade.php` (`#order-modal`) & `AdminController::storeOrderFromChat()`: Field `Daftar Obat` dan `Total Harga Obat (Rp)` dihapus dari modal *Buat Pesanan Baru* Admin; validasi `medicine_list` diubah menjadi `nullable` sehingga admin cukup mengonfirmasi alamat pengiriman untuk membuat pesanan.
+    - `admin-dashboard.blade.php`: Kotak pill *"Menunggu input resep/obat apoteker"* diganti menjadi tampilan **Alamat Pengiriman** agar informatif dan tidak menampilkan peringatan permanen.
+    - Penyelarasan redaksi alur pada `DeliveryRequestController.php`, `delivery-request.blade.php`, `delivery-detail.blade.php`, dan `history.blade.php` (kotak Daftar Obat hanya tampil bila pesanan lama memang punya item).
+  - **Pengujian**: `DeliveryRequestFlowTest.php` diperbarui (2 skenario utama) & dijalankan bersama seluruh suite (`ChatFlowTest`, `TimezoneWibDisplayTest`, `LiveTrackingFlowTest`) → **10 tests, 141 assertions lulus 100%**.
+
 - **2026-12-01 — SINKRONISASI TIMEZONE WIB (`Asia/Jakarta`) PADA NOTIFIKASI, BERANDA, RIWAYAT & TRACKING**:
   - **Akar Masalah**: `config/app.php` memakai `timezone => 'UTC'` (sehingga seluruh kolom timestamp di PostgreSQL tersimpan dalam UTC). Berbeda dengan halaman chat yang sudah mengonversi ke `Asia/Jakarta`, halaman `notifications.blade.php` serta beberapa halaman lain mencetak `format('H:i') . ' WIB'` langsung tanpa konversi zona waktu (selisih -7 jam, misal `15:07 WIB` tampil `08:07 WIB`). Selain itu, kartu *Notifikasi Terbaru* di `home.blade.php` masih menggunakan data statis hardcoded (`#SFT-2026-0215`, `10:15 WIB`).
   - **Solusi**:

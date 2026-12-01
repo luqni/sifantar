@@ -36,7 +36,7 @@
             <div>
                 <p class="text-[11px] font-black text-primary-green uppercase tracking-wider">Verifikasi Obat oleh Apoteker</p>
                 <p class="text-xs text-gray-600 font-medium mt-1 leading-relaxed">
-                    Daftar dan rincian obat akan diperiksa serta diinput langsung oleh petugas farmasi/apoteker kami setelah permintaan pengantaran ini diterima.
+                    Resep dan obat akan diperiksa serta disiapkan langsung oleh petugas farmasi/apoteker kami setelah permintaan pengantaran ini diterima.
                 </p>
             </div>
         </div>

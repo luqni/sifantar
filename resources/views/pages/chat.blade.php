@@ -203,20 +203,16 @@
                 <input type="hidden" name="patient_id" value="{{ $partner->id }}">
                 
                 <div class="space-y-5">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Daftar Obat</label>
-                        <textarea name="medicine_list" rows="3" required placeholder="1. Paracetamol 500mg (1 strip)&#10;2. Amoxicillin 500mg (1 strip)" class="w-full bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-sm font-medium text-gray-800 outline-none focus:border-primary-green focus:ring-1 focus:ring-primary-green transition-all resize-none"></textarea>
-                        <p class="text-[10px] text-gray-400 mt-1">*Tulis tiap obat di baris baru</p>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Total Harga Obat (Rp)</label>
-                        <input type="number" name="total_price" placeholder="Contoh: 50000" class="w-full bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-sm font-medium text-gray-800 outline-none focus:border-primary-green focus:ring-1 focus:ring-primary-green transition-all">
+                    <div class="p-3.5 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-start gap-3">
+                        <i data-lucide="clipboard-check" class="w-4 h-4 text-primary-green shrink-0 mt-0.5"></i>
+                        <p class="text-xs text-gray-600 font-medium leading-relaxed">
+                            Pesanan pengantaran untuk <span class="font-black text-gray-800">{{ $partner->name }}</span> akan langsung dibuat dengan status <span class="font-bold text-primary-green">Disiapkan</span>.
+                        </p>
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Alamat Pengiriman</label>
-                        <textarea name="delivery_address" rows="3" required class="w-full bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-sm font-medium text-gray-800 outline-none focus:border-primary-green focus:ring-1 focus:ring-primary-green transition-all resize-none">{{ $partner->address }}</textarea>
+                        <textarea name="delivery_address" rows="3" required placeholder="Masukkan alamat lengkap pengiriman..." class="w-full bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-sm font-medium text-gray-800 outline-none focus:border-primary-green focus:ring-1 focus:ring-primary-green transition-all resize-none">{{ $partner->address }}</textarea>
                     </div>
                 </div>
             </form>

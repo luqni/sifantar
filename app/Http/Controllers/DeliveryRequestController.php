@@ -47,7 +47,7 @@ class DeliveryRequestController extends Controller
             Chat::create([
                 'sender_id' => Auth::id(),
                 'receiver_id' => $admin->id,
-                'message' => "Halo Admin/Apoteker, saya baru saja membuat permintaan pengantaran obat baru (#{$delivery->tracking_number}) ke alamat: {$delivery->delivery_address}. Mohon dibantu verifikasi resep dan input daftar obatnya ya. Terima kasih!",
+                'message' => "Halo Admin/Apoteker, saya baru saja membuat permintaan pengantaran obat baru (#{$delivery->tracking_number}) ke alamat: {$delivery->delivery_address}. Mohon dibantu verifikasi resep dan proses pengantarannya ya. Terima kasih!",
                 'is_read' => false
             ]);
         }

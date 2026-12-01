@@ -94,8 +94,7 @@ class AdminController extends Controller
     public function showDelivery($id)
     {
         $delivery = Delivery::with(['patient', 'courier', 'items.medicine'])->findOrFail($id);
-        $availableMedicines = Medicine::orderBy('name')->get();
-        return view('pages.admin-delivery-detail', compact('delivery', 'availableMedicines'));
+        return view('pages.admin-delivery-detail', compact('delivery'));
     }
 
     public function updateDeliveryStatus(Request $request, $id)
@@ -312,7 +311,7 @@ class AdminController extends Controller
     {
         $request->validate([
             'patient_id' => 'required|exists:users,id',
-            'medicine_list' => 'required|string',
+            'medicine_list' => 'nullable|string',
             'total_price' => 'nullable|numeric',
             'delivery_address' => 'required|string',
         ]);
@@ -325,18 +324,19 @@ class AdminController extends Controller
             'total_price' => $request->total_price ?? 0,
         ]);
 
-        // Split the medicine list by new lines
-        $medicines = explode("\n", str_replace("\r", "", $request->medicine_list));
-        
-        foreach ($medicines as $name) {
-            $name = trim($name);
-            if (!empty($name)) {
-                \App\Models\DeliveryItem::create([
-                    'delivery_id' => $delivery->id,
-                    'medicine_name' => $name,
-                    'quantity' => 1,
-                    'price_at_time' => 0,
-                ]);
+        if ($request->filled('medicine_list')) {
+            $medicines = explode("\n", str_replace("\r", "", $request->medicine_list));
+
+            foreach ($medicines as $name) {
+                $name = trim($name);
+                if (!empty($name)) {
+                    \App\Models\DeliveryItem::create([
+                        'delivery_id' => $delivery->id,
+                        'medicine_name' => $name,
+                        'quantity' => 1,
+                        'price_at_time' => 0,
+                    ]);
+                }
             }
         }
 

@@ -33,7 +33,7 @@
                         @forelse($delivery->items as $item)
                             {{ $item->medicine ? $item->medicine->name : $item->medicine_name }}{{ !$loop->last ? ' • ' : '' }}
                         @empty
-                            Menunggu verifikasi dan input obat oleh apoteker
+                            Diverifikasi & disiapkan oleh tim farmasi
                         @endforelse
                     </p>
                     <div class="bg-green-100 text-[10px] font-black text-green-700 px-3 py-1 rounded-full mt-3 inline-block uppercase tracking-widest">

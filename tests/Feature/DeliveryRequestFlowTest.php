@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Delivery;
-use App\Models\Medicine;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -12,7 +11,7 @@ class DeliveryRequestFlowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_patient_can_request_delivery_without_medicine_list_and_admin_inputs_medicines()
+    public function test_patient_request_and_admin_flow_without_medicine_list_or_price(): void
     {
         // 1. Setup Patient and Admin
         $admin = User::firstOrCreate(
@@ -51,48 +50,23 @@ class DeliveryRequestFlowTest extends TestCase
         $this->assertEquals(0, $delivery->total_price);
         $this->assertCount(0, $delivery->items);
 
-        // 4. Admin opens delivery detail page
+        // 4. Admin Dashboard shows delivery address (no medicine-input warning)
+        $adminDashboard = $this->actingAs($admin)->get(route('admin.dashboard'));
+        $adminDashboard->assertStatus(200);
+        $adminDashboard->assertSee('Jl. Rasuna Said No. 45, Jakarta Selatan');
+        $adminDashboard->assertDontSee('Menunggu input resep/obat apoteker');
+
+        // 5. Admin opens delivery detail page -> NO Daftar Obat, NO Total Harga, NO Input Obat
         $adminView = $this->actingAs($admin)->get(route('admin.delivery.show', $delivery->id));
         $adminView->assertStatus(200);
         $adminView->assertSee('Detail Pesanan');
-        $adminView->assertSee('Input Obat / Resep');
+        $adminView->assertSee('Alamat Pengiriman');
+        $adminView->assertDontSee('Daftar Obat (Resep)');
+        $adminView->assertDontSee('Total Harga Obat');
+        $adminView->assertDontSee('Input Obat / Resep');
+        $adminView->assertDontSee('Harga Satuan');
 
-        // 5. Admin adds medicine 1: Paracetamol (quantity 2, price 5000)
-        $addMed1 = $this->actingAs($admin)->post(route('admin.delivery.items.store', $delivery->id), [
-            'medicine_name' => 'Paracetamol 500mg',
-            'quantity' => 2,
-            'price_at_time' => 5000,
-        ]);
-        $addMed1->assertRedirect();
-        $addMed1->assertSessionHas('success');
-
-        $delivery->refresh();
-        $this->assertCount(1, $delivery->items);
-        $this->assertEquals(10000, $delivery->total_price);
-
-        // 6. Admin adds medicine 2: Amoxicillin (quantity 1, price 15000)
-        $addMed2 = $this->actingAs($admin)->post(route('admin.delivery.items.store', $delivery->id), [
-            'medicine_name' => 'Amoxicillin 500mg',
-            'quantity' => 1,
-            'price_at_time' => 15000,
-        ]);
-        $addMed2->assertRedirect();
-
-        $delivery->refresh();
-        $this->assertCount(2, $delivery->items);
-        $this->assertEquals(25000, $delivery->total_price);
-
-        // 7. Admin deletes medicine 1
-        $item1 = $delivery->items()->where('medicine_name', 'Paracetamol 500mg')->first();
-        $delItem = $this->actingAs($admin)->delete(route('admin.delivery.items.destroy', [$delivery->id, $item1->id]));
-        $delItem->assertRedirect();
-        $delItem->assertSessionHas('success');
-
-        $delivery->refresh();
-        $this->assertCount(1, $delivery->items);
-        $this->assertEquals(15000, $delivery->total_price);
-
-        // 8. Admin updates status to preparing, then ready
+        // 6. Admin updates status: pending -> preparing -> ready -> awaiting_courier
         $this->actingAs($admin)->post(route('admin.delivery.status', $delivery->id), ['status' => 'preparing']);
         $delivery->refresh();
         $this->assertEquals('preparing', $delivery->status);
@@ -101,12 +75,49 @@ class DeliveryRequestFlowTest extends TestCase
         $delivery->refresh();
         $this->assertEquals('ready', $delivery->status);
 
-        // 9. Clean up test records
-        $delivery->items()->delete();
-        $delivery->delete();
-        $patient->delete();
-        if ($admin->email === 'admin_test@sifantar.com') {
-            $admin->delete();
-        }
+        $this->actingAs($admin)->post(route('admin.delivery.status', $delivery->id), ['status' => 'awaiting_courier']);
+        $delivery->refresh();
+        $this->assertEquals('awaiting_courier', $delivery->status);
+    }
+
+    public function test_admin_can_create_order_from_chat_without_medicine_list_or_price(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Chat Order',
+            'email' => 'admin_chat_order@sifantar.com',
+            'password' => bcrypt('password'),
+            'role' => 'admin',
+        ]);
+
+        $patient = User::create([
+            'name' => 'Pasien Chat Order',
+            'email' => 'pasien_chat_order@sifantar.com',
+            'password' => bcrypt('password'),
+            'role' => 'patient',
+            'address' => 'Kajen Pekalongan No. 10',
+        ]);
+
+        // Admin opens chat room -> order modal must not have medicine_list or total_price fields
+        $chatView = $this->actingAs($admin)->get(route('chat', ['user_id' => $patient->id]));
+        $chatView->assertStatus(200);
+        $chatView->assertSee('Buat Pesanan Baru');
+        $chatView->assertSee('Alamat Pengiriman');
+        $chatView->assertDontSee('name="medicine_list"', false);
+        $chatView->assertDontSee('name="total_price"', false);
+
+        // Admin submits order directly from chat with address only
+        $orderRes = $this->actingAs($admin)->post(route('admin.chat.order'), [
+            'patient_id' => $patient->id,
+            'delivery_address' => 'Kajen Pekalongan No. 10',
+        ]);
+        $orderRes->assertRedirect();
+        $orderRes->assertSessionHas('success');
+
+        $delivery = Delivery::where('patient_id', $patient->id)->latest()->first();
+        $this->assertNotNull($delivery);
+        $this->assertEquals('preparing', $delivery->status);
+        $this->assertEquals('Kajen Pekalongan No. 10', $delivery->delivery_address);
+        $this->assertEquals(0, $delivery->total_price);
+        $this->assertCount(0, $delivery->items);
     }
 }

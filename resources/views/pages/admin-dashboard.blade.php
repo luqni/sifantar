@@ -95,15 +95,9 @@
                     @endif
                 </div>
                 
-                <div class="flex gap-2 text-xs font-medium text-gray-600 mb-3 bg-gray-50 p-2 rounded-lg">
-                    <i data-lucide="pill" class="w-4 h-4 text-gray-400"></i>
-                    <span class="truncate">
-                        @forelse($delivery->items as $item)
-                            {{ $item->medicine ? $item->medicine->name : $item->medicine_name }}{{ !$loop->last ? ', ' : '' }}
-                        @empty
-                            <span class="text-amber-600 font-bold italic text-[11px]">Menunggu input resep/obat apoteker</span>
-                        @endforelse
-                    </span>
+                <div class="flex gap-2 text-xs font-medium text-gray-600 mb-3 bg-gray-50 p-2 rounded-lg items-center">
+                    <i data-lucide="map-pin" class="w-4 h-4 text-gray-400 shrink-0"></i>
+                    <span class="truncate">{{ $delivery->delivery_address }}</span>
                 </div>
 
                 @if($delivery->status === 'pending')
