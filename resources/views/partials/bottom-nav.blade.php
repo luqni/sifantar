@@ -23,9 +23,20 @@
             <i data-lucide="file-text" class="w-6 h-6"></i>
             <span class="text-[10px] font-bold uppercase tracking-tighter">Artikel</span>
         </a>
+        @php
+            $hasUnreadAdminChat = \App\Models\Chat::where('receiver_id', auth()->id())
+                ->where('is_read', false)
+                ->where(function ($q) {
+                    $q->whereNull('message')
+                        ->orWhereRaw('LOWER(TRIM(message)) != ?', [\App\Http\Controllers\ChatController::WELCOME_MESSAGE]);
+                })
+                ->exists();
+        @endphp
         <a href="{{ route('admin.chat') }}" class="bottom-nav-item {{ request()->routeIs('admin.chat') ? 'active' : '' }} relative">
             <i data-lucide="message-circle" class="w-6 h-6"></i>
+            @if($hasUnreadAdminChat)
             <span class="absolute top-0 right-2 w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+            @endif
             <span class="text-[10px] font-bold uppercase tracking-tighter">Chat</span>
         </a>
     @else

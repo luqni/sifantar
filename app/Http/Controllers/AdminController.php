@@ -41,12 +41,54 @@ class AdminController extends Controller
 
     public function chat()
     {
-        $chats = Chat::with('sender')
-            ->where('receiver_id', auth()->id())
+        $adminId = auth()->id();
+
+        $allMessages = Chat::with(['sender', 'receiver'])
+            ->where(function ($query) use ($adminId) {
+                $query->where('sender_id', $adminId)
+                    ->orWhere('receiver_id', $adminId);
+            })
             ->orderBy('created_at', 'desc')
-            ->get();
-            
-        return view('pages.admin-chat', compact('chats'));
+            ->orderBy('id', 'desc')
+            ->get()
+            ->reject(fn (Chat $msg) => ChatController::isLegacyWelcomeMessage($msg));
+
+        $chats = $allMessages
+            ->groupBy(function (Chat $msg) use ($adminId) {
+                return (int) $msg->sender_id === (int) $adminId
+                    ? $msg->receiver_id
+                    : $msg->sender_id;
+            })
+            ->filter(fn ($group, $partnerId) => (int) $partnerId !== (int) $adminId)
+            ->map(function ($group) use ($adminId) {
+                $latest = $group->first();
+                $partner = (int) $latest->sender_id === (int) $adminId
+                    ? $latest->receiver
+                    : $latest->sender;
+
+                if (!$partner) {
+                    return null;
+                }
+
+                $unreadCount = $group
+                    ->where('sender_id', $partner->id)
+                    ->where('receiver_id', $adminId)
+                    ->where('is_read', false)
+                    ->count();
+
+                return (object) [
+                    'partner' => $partner,
+                    'latest_message' => $latest,
+                    'unread_count' => $unreadCount,
+                    'is_read' => $unreadCount === 0,
+                ];
+            })
+            ->filter()
+            ->values();
+
+        $totalUnread = $chats->sum('unread_count');
+
+        return view('pages.admin-chat', compact('chats', 'totalUnread'));
     }
 
     public function showDelivery($id)

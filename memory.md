@@ -11,6 +11,19 @@
 - Middleware alias: `admin`, `courier` (didaftarkan di `bootstrap/app.php`).
 
 ## Log Keputusan & Catatan Khusus
+- **2026-12-01 — PERBAIKAN ALUR WELCOME MENU CHAT & PENGELOMPOKAN INBOX ADMIN FARMASI**:
+  - **Akar Masalah**: Menu sambutan (`selamat datang di sifantar, ada yang bisa kami bantu?` + tombol `Delivery Obat` & `Lanjut Chat ke Admin Farmasi`) sebelumnya baru dibuat di database lewat `ChatController::store()` setelah pasien mengirim pesan pertama. Akibatnya pasien terpaksa mengirim pesan pancingan dulu sebelum bisa klik `Delivery Obat`, tombol `Lanjut Chat ke Admin Farmasi` mati tanpa aksi, dan `AdminController::chat()` menampilkan seluruh baris pesan tanpa pengelompokan per pasien sehingga satu pasien yang mengirim 2 pesan muncul ganda di Inbox Admin Farmasi.
+  - **Solusi Sisi Pasien (`ChatController.php`, `pages/chat.blade.php`)**:
+    - Bubble sapaan & menu interaktif (`Delivery Obat` + `Lanjut Chat ke Admin Farmasi`) kini tampil langsung di awal secara instan saat pasien membuka `/chat` tanpa perlu mengirim pesan dulu dan tanpa mengotori tabel `chats`.
+    - Tombol `Lanjut Chat ke Admin Farmasi` diaktifkan via `focusAdminChat()` untuk langsung memfokuskan dan menyorot kolom input pesan.
+    - Untuk pasien lama yang sudah memiliki riwayat percakapan panjang, ditambahkan tombol pintas `Delivery Obat` di kanan header.
+    - Blok auto-reply tertunda di `ChatController::store()` dihapus total (sekaligus menutup bug terbalik saat admin memulai chat). Pesan welcome lama (legacy) di DB disaring agar tidak tampil ganda.
+  - **Solusi Sisi Admin Farmasi (`AdminController.php`, `pages/admin-chat.blade.php`, `partials/bottom-nav.blade.php`)**:
+    - `AdminController::chat()` kini mengelompokkan percakapan 1 baris per pasien (`groupBy partner_id`), menampilkan preview pesan terakhir (dengan awalan `Anda:` bila pesan terakhir dari admin) serta jumlah pesan belum dibaca (`unread_count`) yang akurat.
+    - Fitur pencarian nama pasien di `admin-chat.blade.php` diaktifkan (live client-side filter).
+    - Titik merah indikator chat belum dibaca di `partials/bottom-nav.blade.php` dibuat dinamis sesuai kondisi pesan unread aktual.
+  - **Pengujian & Verifikasi**: Ditambahkan `tests/Feature/ChatFlowTest.php` (5 skenario) dan dijalankan bersama `DeliveryRequestFlowTest` & `LiveTrackingFlowTest`: seluruh 7 test (112 assertions) lulus 100%.
+
 - **2026-11-27 — PENINGKATAN & PENYELARASAN ALUR LIVE TRACKING (Real-Time Tracking Engine)**:
   - **Otorisasi Multi-Peran**: `HomeController::tracking` dan `HomeController::trackingApi` sebelumnya hanya mengizinkan `patient_id === Auth::id()`, menyebabkan HTTP 404 saat Admin atau Kurir membuka fitur lacak dari riwayat/dashboard. Diperbaiki agar Admin dapat melacak seluruh pesanan, Kurir dapat melacak tugas yang diembannya atau yang berstatus `awaiting_courier`, dan Pasien melacak pesanannya sendiri.
   - **Perbaikan Alur Status Pasien & Admin**:

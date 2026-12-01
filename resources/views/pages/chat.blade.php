@@ -30,14 +30,38 @@
     <button onclick="document.getElementById('order-modal').classList.remove('hidden')" class="bg-red-500 text-white text-[10px] font-black uppercase px-3 py-2 rounded-xl shadow-md shadow-red-200 active:scale-95 transition-transform flex items-center gap-1 ml-auto shrink-0">
         <i data-lucide="shopping-cart" class="w-3 h-3"></i> Buat Pesanan
     </button>
+    @elseif($messages->isNotEmpty())
+    <a href="{{ route('delivery-request.create') }}" class="bg-primary-green text-white text-[10px] font-black uppercase px-3 py-2 rounded-xl shadow-md shadow-green-200 active:scale-95 transition-transform flex items-center gap-1 ml-auto shrink-0">
+        <i data-lucide="truck" class="w-3 h-3"></i> Delivery Obat
+    </a>
     @endif
 </div>
 
 <!-- Chat Messages -->
 <div class="px-6 py-6 flex flex-col gap-4 mb-24" id="chat-container">
+    @if(auth()->user()->role !== 'admin')
+        <!-- Welcome Menu Bubble (Always shown immediately at the start for patients) -->
+        <div class="flex flex-col items-start gap-1 max-w-[85%]" id="welcome-menu-bubble">
+            <div class="bg-white border border-gray-100 text-gray-800 p-3 rounded-2xl rounded-tl-none shadow-sm">
+                <p class="text-xs font-medium">Selamat datang di SIFANTAR, ada yang bisa kami bantu?</p>
+                <div class="mt-3 flex flex-col gap-2">
+                    <a href="{{ route('delivery-request.create') }}" class="bg-primary-green/10 text-primary-green border border-primary-green/20 py-2 px-3 rounded-xl text-[10px] font-black uppercase text-left flex items-center justify-between group active:scale-95 transition-transform">
+                        <span>Delivery Obat</span>
+                        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                    </a>
+                    <button type="button" onclick="focusAdminChat()" class="bg-primary-orange/10 text-primary-orange border border-primary-orange/20 py-2 px-3 rounded-xl text-[10px] font-black uppercase text-left flex items-center justify-between group active:scale-95 transition-transform">
+                        <span>Lanjut Chat ke Admin Farmasi</span>
+                        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                    </button>
+                </div>
+            </div>
+            <span class="text-[9px] text-gray-400 font-bold uppercase">Admin Farmasi</span>
+        </div>
+    @endif
+
     @forelse($messages as $msg)
         @if($msg->sender_id === auth()->id())
-            <!-- Patient Message (Right) -->
+            <!-- Outgoing Message (Right) -->
             <div class="flex flex-col items-end gap-1 max-w-[85%] ml-auto">
                 <div class="bg-primary-green text-white p-3 rounded-2xl rounded-tr-none shadow-md shadow-green-100">
                     @if($msg->image_path)
@@ -52,7 +76,7 @@
                 </span>
             </div>
         @else
-            <!-- Admin Message (Left) -->
+            <!-- Incoming Message (Left) -->
             <div class="flex flex-col items-start gap-1 max-w-[85%]">
                 <div class="bg-white border border-gray-100 text-gray-800 p-3 rounded-2xl rounded-tl-none shadow-sm">
                     @if($msg->image_path)
@@ -61,19 +85,6 @@
                     @if($msg->message)
                         <p class="text-xs font-medium">{{ $msg->message }}</p>
                     @endif
-                    
-                    @if($msg->message === "selamat datang di sifantar, ada yang bisa kami bantu?")
-                        <div class="mt-3 flex flex-col gap-2">
-                            <a href="{{ route('delivery-request.create') }}" class="bg-primary-green/10 text-primary-green border border-primary-green/20 py-2 px-3 rounded-xl text-[10px] font-black uppercase text-left flex items-center justify-between group active:scale-95 transition-transform">
-                                <span>Delivery Obat</span>
-                                <i data-lucide="chevron-right" class="w-3 h-3"></i>
-                            </a>
-                            <button class="bg-primary-orange/10 text-primary-orange border border-primary-orange/20 py-2 px-3 rounded-xl text-[10px] font-black uppercase text-left flex items-center justify-between group active:scale-95 transition-transform">
-                                <span>Lanjut Chat ke Admin Farmasi</span>
-                                <i data-lucide="chevron-right" class="w-3 h-3"></i>
-                            </button>
-                        </div>
-                    @endif
                 </div>
                 <span class="text-[9px] text-gray-400 font-bold uppercase">
                     {{ $msg->created_at->timezone('Asia/Jakarta')->isToday() ? $msg->created_at->timezone('Asia/Jakarta')->format('H:i') : $msg->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB
@@ -81,6 +92,7 @@
             </div>
         @endif
     @empty
+        @if(auth()->user()->role === 'admin')
         <div class="text-center py-20">
             <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
                 <i data-lucide="message-square" class="w-8 h-8 text-gray-300"></i>
@@ -88,6 +100,7 @@
             <p class="text-gray-400 font-bold text-sm">Belum ada percakapan</p>
             <p class="text-[10px] text-gray-300 uppercase mt-1">Kirim pesan pertama Anda!</p>
         </div>
+        @endif
     @endforelse
 </div>
 
@@ -104,7 +117,7 @@
             </label>
             <input type="file" name="image" id="chat-image" class="hidden" accept="image/*" onchange="previewImage(this)">
             
-            <div class="flex-1 bg-gray-50 rounded-2xl px-4 py-3 flex items-center relative">
+            <div id="chat-input-box" class="flex-1 bg-gray-50 rounded-2xl px-4 py-3 flex items-center relative transition-all">
                 <!-- Image Preview Container -->
                 <div id="image-preview-container" class="hidden absolute bottom-[120%] left-0 p-2 bg-white rounded-xl shadow-lg border border-gray-100 z-50">
                     <div class="relative">
@@ -114,7 +127,7 @@
                         </button>
                     </div>
                 </div>
-                <input type="text" name="message" id="chat-message" required placeholder="Tulis obat yang Anda butuhkan..." class="bg-transparent outline-none text-xs font-medium text-gray-800 w-full placeholder:text-gray-400">
+                <input type="text" name="message" id="chat-message" required placeholder="Tulis pesan untuk Admin Farmasi..." class="bg-transparent outline-none text-xs font-medium text-gray-800 w-full placeholder:text-gray-400">
             </div>
             
             <button type="submit" class="p-3 bg-primary-green text-white rounded-2xl shadow-lg shadow-green-100 active:scale-95 transition-transform flex-shrink-0">
@@ -128,6 +141,20 @@
 <script>
     // Scroll to bottom on load
     window.scrollTo(0, document.body.scrollHeight);
+
+    function focusAdminChat() {
+        const input = document.getElementById('chat-message');
+        const box = document.getElementById('chat-input-box');
+        if (input) {
+            input.placeholder = "Tulis pesan untuk Admin Farmasi...";
+            input.focus();
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+        if (box) {
+            box.classList.add('ring-2', 'ring-primary-orange');
+            setTimeout(() => box.classList.remove('ring-2', 'ring-primary-orange'), 1200);
+        }
+    }
 
     function previewImage(input) {
         if (input.files && input.files[0]) {
@@ -153,7 +180,7 @@
         document.getElementById('chat-image').value = '';
         document.getElementById('image-preview-container').classList.add('hidden');
         document.getElementById('image-preview').src = '';
-        document.getElementById('chat-message').placeholder = "Tulis obat yang Anda butuhkan...";
+        document.getElementById('chat-message').placeholder = "Tulis pesan untuk Admin Farmasi...";
         document.getElementById('chat-message').setAttribute('required', 'required');
     }
 </script>
