@@ -33,7 +33,7 @@
                 @endif
             </div>
             <div class="text-right">
-                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-tighter">{{ $delivery->created_at->format('d M Y') }}</p>
+                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-tighter">{{ $delivery->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</p>
             </div>
         </div>
 

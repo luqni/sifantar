@@ -54,7 +54,12 @@ class HomeController extends Controller
             'history_count' => Delivery::where('patient_id', Auth::id())->where('status', 'completed')->count(),
         ];
 
-        return view('pages.home', compact('activeDeliveries', 'stats'));
+        $latestNotification = Notification::where('user_id', Auth::id())
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->first();
+
+        return view('pages.home', compact('activeDeliveries', 'stats', 'latestNotification'));
     }
 
     private function calculateDistance($lat1, $lon1, $lat2, $lon2)
@@ -131,12 +136,12 @@ class HomeController extends Controller
             if ($minutes < 5) $minutes = 5;
 
             $arrival = now()->addMinutes($minutes);
-            $eta = $arrival->format('H:i');
+            $eta = $arrival->timezone('Asia/Jakarta')->format('H:i');
 
             // Simpan estimasi kedatangan terbaru
             $delivery->update(['estimation_arrival' => $arrival]);
         } elseif ($delivery->estimation_arrival) {
-            $eta = $delivery->estimation_arrival->format('H:i');
+            $eta = $delivery->estimation_arrival->timezone('Asia/Jakarta')->format('H:i');
         }
 
         return response()->json([
@@ -200,8 +205,13 @@ class HomeController extends Controller
     {
         $notifications = Notification::where('user_id', Auth::id())
             ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
             ->get();
-            
+
+        Notification::where('user_id', Auth::id())
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+
         return view('pages.notifications', compact('notifications'));
     }
 }

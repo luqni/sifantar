@@ -38,7 +38,7 @@
                     @endphp
                     @if($first)
                         @if($first->estimation_arrival)
-                            {{ $first->estimation_arrival->format('H:i') }}
+                            {{ $first->estimation_arrival->timezone('Asia/Jakarta')->format('H:i') }} WIB
                         @elseif(!$first->latitude)
                             SET GPS
                         @else
@@ -135,23 +135,38 @@
 
     <!-- Recent Notification -->
     <div class="px-6 mt-8 mb-8">
-        <h3 class="text-gray-800 font-black mb-4 uppercase text-xs tracking-widest">Notifikasi Terbaru</h3>
-        <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm flex items-start gap-4 active:bg-gray-50 transition-colors">
-            <div class="bg-yellow-400 p-2.5 rounded-full text-white shadow-lg shadow-yellow-100">
-                <i data-lucide="clock" class="w-5 h-5"></i>
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-gray-800 font-black uppercase text-xs tracking-widest">Notifikasi Terbaru</h3>
+            <a href="{{ route('notifications') }}" class="text-[10px] font-black text-primary-green uppercase tracking-wider">Lihat Semua</a>
+        </div>
+        @if(isset($latestNotification) && $latestNotification)
+        @php
+            $latestNotifTime = $latestNotification->created_at->timezone('Asia/Jakarta');
+        @endphp
+        <a href="{{ route('notifications') }}" class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm flex items-start gap-4 active:bg-gray-50 transition-colors">
+            <div class="p-2.5 rounded-full shadow-sm {{ $latestNotification->type === 'success' ? 'bg-green-100 text-primary-green' : ($latestNotification->type === 'delivery' ? 'bg-orange-100 text-primary-orange' : 'bg-blue-100 text-blue-500') }}">
+                <i data-lucide="{{ $latestNotification->type === 'success' ? 'check-circle' : ($latestNotification->type === 'delivery' ? 'truck' : 'clock') }}" class="w-5 h-5"></i>
             </div>
             <div class="flex-1">
                 <div class="flex items-center gap-2 mb-1">
-                    <span class="text-lg">🚚</span>
-                    <span class="text-sm font-black text-gray-800">Obat Sedang Dikirim</span>
+                    <span class="text-sm font-black text-gray-800">{{ $latestNotification->title }}</span>
                 </div>
-                <p class="text-xs text-gray-500 leading-snug font-medium italic">Pesanan obat #SFT-2026-0215 sedang dalam perjalanan menuju alamat Anda.</p>
+                <p class="text-xs text-gray-500 leading-snug font-medium">{{ $latestNotification->message }}</p>
                 <div class="flex justify-between items-center mt-3">
-                    <p class="text-[10px] text-gray-400 font-black">10:15 WIB</p>
+                    <p class="text-[10px] text-gray-400 font-black">
+                        {{ $latestNotifTime->isToday() ? $latestNotifTime->format('H:i') : $latestNotifTime->format('d M Y, H:i') }} WIB
+                    </p>
+                    @if(!$latestNotification->is_read)
                     <span class="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse"></span>
+                    @endif
                 </div>
             </div>
+        </a>
+        @else
+        <div class="bg-white rounded-2xl p-5 border border-dashed border-gray-200 text-center">
+            <p class="text-xs text-gray-400 font-bold">Belum ada notifikasi terbaru</p>
         </div>
+        @endif
     </div>
 
     <!-- Bottom Navigation -->

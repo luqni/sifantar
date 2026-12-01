@@ -52,7 +52,7 @@
                         <p class="text-[11px] text-gray-500 font-bold mt-1">Pasien: {{ $job->patient->name }}</p>
                     </div>
                     <div class="text-right">
-                        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-tighter">{{ $job->created_at->format('H:i') }}</p>
+                        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-tighter">{{ $job->created_at->timezone('Asia/Jakarta')->format('H:i') }} WIB</p>
                     </div>
                 </div>
 

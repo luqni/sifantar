@@ -11,6 +11,13 @@
 - Middleware alias: `admin`, `courier` (didaftarkan di `bootstrap/app.php`).
 
 ## Log Keputusan & Catatan Khusus
+- **2026-12-01 — SINKRONISASI TIMEZONE WIB (`Asia/Jakarta`) PADA NOTIFIKASI, BERANDA, RIWAYAT & TRACKING**:
+  - **Akar Masalah**: `config/app.php` memakai `timezone => 'UTC'` (sehingga seluruh kolom timestamp di PostgreSQL tersimpan dalam UTC). Berbeda dengan halaman chat yang sudah mengonversi ke `Asia/Jakarta`, halaman `notifications.blade.php` serta beberapa halaman lain mencetak `format('H:i') . ' WIB'` langsung tanpa konversi zona waktu (selisih -7 jam, misal `15:07 WIB` tampil `08:07 WIB`). Selain itu, kartu *Notifikasi Terbaru* di `home.blade.php` masih menggunakan data statis hardcoded (`#SFT-2026-0215`, `10:15 WIB`).
+  - **Solusi**:
+    - Tetap mempertahankan `config/app.php` pada `UTC` agar seluruh data timestamp historis di DB tidak bergeser, lalu menerapkan konversi konsisten `->timezone('Asia/Jakarta')` pada: `notifications.blade.php`, `home.blade.php`, `tracking.blade.php`, `admin-delivery-detail.blade.php`, `courier-dashboard.blade.php`, `history.blade.php`, serta endpoint `HomeController::trackingApi()`.
+    - Menghubungkan kartu *Notifikasi Terbaru* di `home.blade.php` ke data asli `$latestNotification` dari database via `HomeController::index()`, serta menandai notifikasi telah dibaca saat halaman `/notifications` dibuka.
+  - **Pengujian**: Ditambahkan `tests/Feature/TimezoneWibDisplayTest.php`; seluruh 9 tests (132 assertions) lulus 100%.
+
 - **2026-12-01 — PERBAIKAN ALUR WELCOME MENU CHAT & PENGELOMPOKAN INBOX ADMIN FARMASI**:
   - **Akar Masalah**: Menu sambutan (`selamat datang di sifantar, ada yang bisa kami bantu?` + tombol `Delivery Obat` & `Lanjut Chat ke Admin Farmasi`) sebelumnya baru dibuat di database lewat `ChatController::store()` setelah pasien mengirim pesan pertama. Akibatnya pasien terpaksa mengirim pesan pancingan dulu sebelum bisa klik `Delivery Obat`, tombol `Lanjut Chat ke Admin Farmasi` mati tanpa aksi, dan `AdminController::chat()` menampilkan seluruh baris pesan tanpa pengelompokan per pasien sehingga satu pasien yang mengirim 2 pesan muncul ganda di Inbox Admin Farmasi.
   - **Solusi Sisi Pasien (`ChatController.php`, `pages/chat.blade.php`)**:

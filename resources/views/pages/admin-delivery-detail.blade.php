@@ -64,7 +64,7 @@
         <div class="grid grid-cols-2 gap-3 pt-3 border-t border-gray-50 text-[11px]">
             <div>
                 <span class="text-gray-400 font-bold block uppercase text-[9px] tracking-wider">Waktu Pemesanan</span>
-                <span class="font-bold text-gray-700">{{ $delivery->created_at->format('d M Y, H:i') }}</span>
+                <span class="font-bold text-gray-700">{{ $delivery->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</span>
             </div>
             <div>
                 <span class="text-gray-400 font-bold block uppercase text-[9px] tracking-wider">Kurir Ditugaskan</span>

@@ -35,7 +35,12 @@
             <p class="text-gray-500 text-[11px] font-medium leading-relaxed mb-3">
                 {{ $notification->message }}
             </p>
-            <span class="text-[9px] text-gray-300 font-bold uppercase tracking-widest">{{ $notification->created_at->format('H:i') }} WIB</span>
+            @php
+                $notifTime = $notification->created_at->timezone('Asia/Jakarta');
+            @endphp
+            <span class="text-[9px] text-gray-400 font-bold uppercase tracking-widest">
+                {{ $notifTime->isToday() ? $notifTime->format('H:i') : $notifTime->format('d M Y, H:i') }} WIB
+            </span>
         </div>
     </div>
     @empty

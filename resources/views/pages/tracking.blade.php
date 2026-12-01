@@ -85,7 +85,7 @@
             <div>
                 <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest">Perkiraan Waktu Tiba</p>
                 <p id="eta-text" class="text-base font-black text-gray-800">
-                    {{ $delivery->estimation_arrival ? $delivery->estimation_arrival->format('H:i') . ' WIB' : 'Sedang dihitung...' }}
+                    {{ $delivery->estimation_arrival ? $delivery->estimation_arrival->timezone('Asia/Jakarta')->format('H:i') . ' WIB' : 'Sedang dihitung...' }}
                 </p>
             </div>
         </div>
